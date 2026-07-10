@@ -66,6 +66,34 @@ class _DismissibleListExampleState extends State<DismissibleListExample> {
               title: Text(item),
               subtitle: const Text('Swipe left or right to dismiss'),
             ),
+
+            // 5. The Confirmation Guard
+            confirmDismiss: (DismissDirection direction) async {
+              return await showDialog<bool>(
+                context: context,
+                builder: (BuildContext context) {
+                  return AlertDialog(
+                    title: const Text("Confirm Action"),
+                    content: Text("Are you sure you want to delete $item?"),
+                    actions: [
+                      TextButton(
+                        onPressed: () =>
+                            Navigator.of(context).pop(false), // Returns false
+                        child: const Text("CANCEL"),
+                      ),
+                      TextButton(
+                        onPressed: () =>
+                            Navigator.of(context).pop(true), // Returns true
+                        child: const Text(
+                          "DELETE",
+                          style: TextStyle(color: Colors.red),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              );
+            },
           );
         },
       ),
