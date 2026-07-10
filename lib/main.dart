@@ -12,20 +12,22 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       home: Scaffold(
-        appBar: AppBar(title: const Text('Row SpaceBetween')),
-        body: Center(
-          child: Container(
-            color: Colors.grey[300],
-            height: 100,
-            // The Row takes up full width by default
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(width: 60, height: 60, color: Colors.red),
-                Container(width: 60, height: 60, color: Colors.green),
-                Container(width: 60, height: 60, color: Colors.blue),
-              ],
-            ),
+        appBar: AppBar(title: const Text('Column SpaceBetween')),
+        body: Container(
+          color: Colors.grey[200],
+          height: double.infinity,
+          width: double.infinity,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              const Text('Top Header', style: TextStyle(fontSize: 24)),
+              const Icon(Icons.star, size: 50, color: Colors.amber),
+              ElevatedButton(
+                onPressed: () {},
+                child: const Text('Bottom Button'),
+              ),
+            ],
           ),
         ),
       ),
