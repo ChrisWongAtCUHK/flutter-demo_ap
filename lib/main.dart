@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
 
 void main() {
   runApp(const MyApp());
@@ -10,92 +11,75 @@ class MyApp extends StatelessWidget {
   // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(home: DismissibleListExample());
+    return const MaterialApp(home: StreamBuilderExample());
   }
 }
 
-class DismissibleListExample extends StatefulWidget {
-  const DismissibleListExample({super.key});
+class StreamBuilderExample extends StatefulWidget {
+  const StreamBuilderExample({super.key});
 
   @override
-  State<DismissibleListExample> createState() => _DismissibleListExampleState();
+  State<StreamBuilderExample> createState() => _StreamBuilderExampleState();
 }
 
-class _DismissibleListExampleState extends State<DismissibleListExample> {
-  // Sample data list
-  final List<String> _todoItems = List.generate(
-    5,
-    (index) => "Todo Task Item ${index + 1}",
-  );
+class _StreamBuilderExampleState extends State<StreamBuilderExample> {
+  // 1. Define a function that creates a stream.
+  // In a real app, this could come from Firebase Firestore, WebSockets, or a bluetooth device.
+  Stream<int> _countTimerStream() async* {
+    int count = 0;
+    while (true) {
+      await Future.delayed(const Duration(seconds: 1));
+      yield ++count; // Sends out the new value down the stream pipe
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Swipe to Delete')),
-      body: ListView.builder(
-        itemCount: _todoItems.length,
-        itemBuilder: (context, index) {
-          final item = _todoItems[index];
-
-          return Dismissible(
-            // 1. Unique key is mandatory
-            key: Key(item),
-
-            // 2. What happens when the item is swiped away
-            onDismissed: (direction) {
-              setState(() {
-                _todoItems.removeAt(index);
-              });
-
-              // Show a snackbar with an undo option (optional)
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(SnackBar(content: Text('$item dismissed')));
-            },
-
-            // 3. Background shown when swiping right (e.g., Delete action)
-            background: Container(
-              color: Colors.red,
-              alignment: Alignment.centerLeft,
-              padding: const EdgeInsets.only(left: 20.0),
-              child: const Icon(Icons.delete, color: Colors.white),
-            ),
-
-            // 4. Content of the row
-            child: ListTile(
-              title: Text(item),
-              subtitle: const Text('Swipe left or right to dismiss'),
-            ),
-
-            // 5. The Confirmation Guard
-            confirmDismiss: (DismissDirection direction) async {
-              return await showDialog<bool>(
-                context: context,
-                builder: (BuildContext context) {
-                  return AlertDialog(
-                    title: const Text("Confirm Action"),
-                    content: Text("Are you sure you want to delete $item?"),
-                    actions: [
-                      TextButton(
-                        onPressed: () =>
-                            Navigator.of(context).pop(false), // Returns false
-                        child: const Text("CANCEL"),
-                      ),
-                      TextButton(
-                        onPressed: () =>
-                            Navigator.of(context).pop(true), // Returns true
-                        child: const Text(
-                          "DELETE",
-                          style: TextStyle(color: Colors.red),
-                        ),
-                      ),
-                    ],
-                  );
-                },
+      appBar: AppBar(title: const Text('StreamBuilder Example')),
+      body: Center(
+        child: StreamBuilder<int>(
+          // 2. Pass your stream to the widget
+          stream: _countTimerStream(),
+          // 3. The builder function handles the logic based on stream status
+          builder: (BuildContext context, AsyncSnapshot<int> snapshot) {
+            // Check state 1: Did an error happen?
+            if (snapshot.hasError) {
+              return Text(
+                'Error: ${snapshot.error}',
+                style: const TextStyle(color: Colors.red),
               );
-            },
-          );
-        },
+            }
+
+            // Check state 2: Is the stream active and delivering data?
+            switch (snapshot.connectionState) {
+              case ConnectionState.none:
+                return const Text('Not connected to any stream.');
+              case ConnectionState.waiting:
+                return const CircularProgressIndicator(); // Show loading while waiting for the first item
+              case ConnectionState.active:
+                return Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Text(
+                      'Stream Status: Active (Ticking)',
+                      style: TextStyle(color: Colors.green),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      '${snapshot.data}',
+                      style: const TextStyle(
+                        fontSize: 48,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                );
+              case ConnectionState.done:
+                return const Text('Stream finished successfully!');
+            }
+          },
+        ),
       ),
     );
   }
