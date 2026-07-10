@@ -1,85 +1,110 @@
 import 'package:flutter/material.dart';
-import 'dart:async';
+import 'package:on_audio_query/on_audio_query.dart';
 
-void main() {
-  runApp(const MyApp());
-}
+void main() => runApp(const MyApp());
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(home: StreamBuilderExample());
+    return const MaterialApp(home: LocalMusicListScreen());
   }
 }
 
-class StreamBuilderExample extends StatefulWidget {
-  const StreamBuilderExample({super.key});
+class LocalMusicListScreen extends StatefulWidget {
+  const LocalMusicListScreen({super.key});
 
   @override
-  State<StreamBuilderExample> createState() => _StreamBuilderExampleState();
+  State<LocalMusicListScreen> createState() => _LocalMusicListScreenState();
 }
 
-class _StreamBuilderExampleState extends State<StreamBuilderExample> {
-  // 1. Define a function that creates a stream.
-  // In a real app, this could come from Firebase Firestore, WebSockets, or a bluetooth device.
-  Stream<int> _countTimerStream() async* {
-    int count = 0;
-    while (true) {
-      await Future.delayed(const Duration(seconds: 1));
-      yield ++count; // Sends out the new value down the stream pipe
+class _LocalMusicListScreenState extends State<LocalMusicListScreen> {
+  // Initialize the native audio query engine
+  final OnAudioQuery _audioQuery = OnAudioQuery();
+
+  @override
+  void initState() {
+    super.initState();
+    _requestStoragePermission();
+  }
+
+  // Local storage reading permission routine
+  void _requestStoragePermission() async {
+    // Note: Use permission_handler or built-in check methods for production
+    bool permissionStatus = await _audioQuery.checkAndRequest(
+      retryRequest: true,
+    );
+    if (permissionStatus) {
+      setState(() {}); // Refresh UI once permissions are granted
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('StreamBuilder Example')),
-      body: Center(
-        child: StreamBuilder<int>(
-          // 2. Pass your stream to the widget
-          stream: _countTimerStream(),
-          // 3. The builder function handles the logic based on stream status
-          builder: (BuildContext context, AsyncSnapshot<int> snapshot) {
-            // Check state 1: Did an error happen?
-            if (snapshot.hasError) {
-              return Text(
-                'Error: ${snapshot.error}',
-                style: const TextStyle(color: Colors.red),
-              );
-            }
-
-            // Check state 2: Is the stream active and delivering data?
-            switch (snapshot.connectionState) {
-              case ConnectionState.none:
-                return const Text('Not connected to any stream.');
-              case ConnectionState.waiting:
-                return const CircularProgressIndicator(); // Show loading while waiting for the first item
-              case ConnectionState.active:
-                return Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text(
-                      'Stream Status: Active (Ticking)',
-                      style: TextStyle(color: Colors.green),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      '${snapshot.data}',
-                      style: const TextStyle(
-                        fontSize: 48,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                );
-              case ConnectionState.done:
-                return const Text('Stream finished successfully!');
-            }
-          },
+      appBar: AppBar(title: const Text('Device Music Library')),
+      body: FutureBuilder<List<SongModel>>(
+        // 1. Fire off the system query to fetch local songs
+        future: _audioQuery.querySongs(
+          sortType: SongSortType.TITLE,
+          orderType: OrderType.ASC_OR_SMALLER,
+          uriType: UriType.EXTERNAL,
+          ignoreCase: true,
         ),
+        builder: (context, snapshot) {
+          // Handle error states
+          if (snapshot.hasError) {
+            return Center(
+              child: Text('Error finding tracks: ${snapshot.error}'),
+            );
+          }
+
+          // Handle loading states
+          if (snapshot.data == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          // Handle empty state cases
+          if (snapshot.data!.isEmpty) {
+            return const Center(
+              child: Text("No offline audio files discovered."),
+            );
+          }
+
+          // 2. Safely capture the typed List of SongModels
+          List<SongModel> songsList = snapshot.data!;
+
+          return ListView.builder(
+            itemCount: songsList.length,
+            itemBuilder: (context, index) {
+              // Extract individual model data properties
+              SongModel song = songsList[index];
+
+              return ListTile(
+                title: Text(
+                  song.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text(song.artist ?? "Unknown Artist"),
+
+                // 3. Render artwork helper provided alongside the model context
+                leading: QueryArtworkWidget(
+                  id: song.id,
+                  type: ArtworkType.AUDIO,
+                  nullArtworkWidget: const CircleAvatar(
+                    child: Icon(Icons.music_note),
+                  ),
+                ),
+                onTap: () {
+                  // Pass song.data (file path string) over to your audio engine setup
+                  debugPrint("Target selected source file path: ${song.data}");
+                },
+              );
+            },
+          );
+        },
       ),
     );
   }
