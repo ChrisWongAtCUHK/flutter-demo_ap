@@ -10,26 +10,64 @@ class MyApp extends StatelessWidget {
   // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      home: Scaffold(
-        appBar: AppBar(title: const Text('Column SpaceBetween')),
-        body: Container(
-          color: Colors.grey[200],
-          height: double.infinity,
-          width: double.infinity,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const Text('Top Header', style: TextStyle(fontSize: 24)),
-              const Icon(Icons.star, size: 50, color: Colors.amber),
-              ElevatedButton(
-                onPressed: () {},
-                child: const Text('Bottom Button'),
-              ),
-            ],
-          ),
-        ),
+    return const MaterialApp(home: DismissibleListExample());
+  }
+}
+
+class DismissibleListExample extends StatefulWidget {
+  const DismissibleListExample({super.key});
+
+  @override
+  State<DismissibleListExample> createState() => _DismissibleListExampleState();
+}
+
+class _DismissibleListExampleState extends State<DismissibleListExample> {
+  // Sample data list
+  final List<String> _todoItems = List.generate(
+    5,
+    (index) => "Todo Task Item ${index + 1}",
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Swipe to Delete')),
+      body: ListView.builder(
+        itemCount: _todoItems.length,
+        itemBuilder: (context, index) {
+          final item = _todoItems[index];
+
+          return Dismissible(
+            // 1. Unique key is mandatory
+            key: Key(item),
+
+            // 2. What happens when the item is swiped away
+            onDismissed: (direction) {
+              setState(() {
+                _todoItems.removeAt(index);
+              });
+
+              // Show a snackbar with an undo option (optional)
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text('$item dismissed')));
+            },
+
+            // 3. Background shown when swiping right (e.g., Delete action)
+            background: Container(
+              color: Colors.red,
+              alignment: Alignment.centerLeft,
+              padding: const EdgeInsets.only(left: 20.0),
+              child: const Icon(Icons.delete, color: Colors.white),
+            ),
+
+            // 4. Content of the row
+            child: ListTile(
+              title: Text(item),
+              subtitle: const Text('Swipe left or right to dismiss'),
+            ),
+          );
+        },
       ),
     );
   }
