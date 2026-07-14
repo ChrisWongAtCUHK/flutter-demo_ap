@@ -17,7 +17,10 @@ class _ScreenWithoutKeysState extends State<ScreenWithoutKeys> {
   void initState() {
     super.initState();
     // Two stateful tiles containing random colors
-    tiles = [StatefulColorTile(), StatefulColorTile()];
+    tiles = [
+      StatefulColorTile(key: UniqueKey()),
+      StatefulColorTile(key: UniqueKey()),
+    ];
   }
 
   void swapTiles() {
@@ -39,6 +42,8 @@ class _ScreenWithoutKeysState extends State<ScreenWithoutKeys> {
 }
 
 class StatefulColorTile extends StatefulWidget {
+  const StatefulColorTile({super.key});
+
   @override
   _StatefulColorTileState createState() => _StatefulColorTileState();
 }
