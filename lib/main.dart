@@ -1,66 +1,73 @@
 import 'package:flutter/material.dart';
-import 'dart:math';
 
-void main() => runApp(const MaterialApp(home: ScreenWithoutKeys()));
+void main() => runApp(const MyApp());
 
-class ScreenWithoutKeys extends StatefulWidget {
-  const ScreenWithoutKeys({super.key});
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
 
   @override
-  State<ScreenWithoutKeys> createState() => _ScreenWithoutKeysState();
+  Widget build(BuildContext context) {
+    return const MaterialApp(home: SizedBoxDemoScreen());
+  }
 }
 
-class _ScreenWithoutKeysState extends State<ScreenWithoutKeys> {
-  late List<Widget> tiles;
-
-  @override
-  void initState() {
-    super.initState();
-    // Two stateful tiles containing random colors
-    tiles = [
-      StatefulColorTile(key: UniqueKey()),
-      StatefulColorTile(key: UniqueKey()),
-    ];
-  }
-
-  void swapTiles() {
-    setState(() {
-      tiles.insert(1, tiles.removeAt(0)); // Swap position 0 and 1
-    });
-  }
+class SizedBoxDemoScreen extends StatelessWidget {
+  const SizedBoxDemoScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: SafeArea(child: Row(children: tiles)),
-      floatingActionButton: FloatingActionButton(
-        onPressed: swapTiles,
-        child: const Icon(Icons.swap_horiz),
+      appBar: AppBar(title: const Text('SizedBox Practical Demo')),
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Welcome Back!',
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            ),
+
+            // 1. USE CASE: Spacing (Empty Box as a vertical margin)
+            const SizedBox(height: 10),
+
+            const Text(
+              'Sign in to your account to continue playing your local music.',
+              style: TextStyle(color: Colors.grey),
+            ),
+
+            // Spacing before the button section
+            const SizedBox(height: 30),
+
+            // 2. USE CASE: Sizing a Child (Wrapper Box)
+            // An ElevatedButton defaults to the width of its text.
+            // Wrap it in a SizedBox to force it to a specific size!
+            SizedBox(
+              width: double
+                  .infinity, // Forces the button to stretch to match the parent's full width
+              height: 50, // Sets an exact height for the button
+              child: ElevatedButton(
+                onPressed: () {},
+                child: const Text('Get Started'),
+              ),
+            ),
+
+            const SizedBox(height: 15),
+
+            // Side-by-Side Spacing (Empty Box as horizontal margin inside a Row)
+            Row(
+              children: [
+                Expanded(child: Divider(thickness: 1)),
+                // Horizontal spacing around the divider text
+                const SizedBox(width: 10),
+                const Text('OR'),
+                const SizedBox(width: 10),
+                Expanded(child: Divider(thickness: 1)),
+              ],
+            ),
+          ],
+        ),
       ),
     );
-  }
-}
-
-class StatefulColorTile extends StatefulWidget {
-  const StatefulColorTile({super.key});
-
-  @override
-  _StatefulColorTileState createState() => _StatefulColorTileState();
-}
-
-class _StatefulColorTileState extends State<StatefulColorTile> {
-  late Color myColor;
-
-  @override
-  void initState() {
-    super.initState();
-    myColor = Color(
-      (Random().nextDouble() * 0xFFFFFF).toInt(),
-    ).withOpacity(1.0);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(width: 100, height: 100, color: myColor);
   }
 }
