@@ -19,14 +19,17 @@ class MyHomeScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('My App')),
       body: Center(
-        child: ElevatedButton(
-          onPressed: () {
-            // ❌ CRASH! This 'context' belongs to 'MyHomeScreen', 
-            // which is ABOVE the Scaffold in the widget tree. 
-            // Flutter looks UP from 'MyHomeScreen' and can't find a Scaffold.
-            Scaffold.of(context).openDrawer(); 
+        // The Builder provides a fresh context located UNDER the Scaffold
+        child: Builder(
+          builder: (BuildContext innerContext) {
+            return ElevatedButton(
+              onPressed: () {
+                //  Works! 'innerContext' is inside the Scaffold's body.
+                Scaffold.of(innerContext).openDrawer();
+              },
+              child: const Text('Open Menu'),
+            );
           },
-          child: const Text('Open Menu'),
         ),
       ),
       drawer: const Drawer(child: Center(child: Text('Drawer'))),
